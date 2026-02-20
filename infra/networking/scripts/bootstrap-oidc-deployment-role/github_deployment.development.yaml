@@ -1,0 +1,28 @@
+Parameters:
+  GithubOrg: # can also be a regular user
+    Type: String
+    Default: your-customer
+  FullRepoName:
+    Type: String
+    Default: your-customer/your-use-case-name-network
+
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: GithubDeploymentRoleNetwork
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/AdministratorAccess]
+      AssumeRolePolicyDocument:
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal:
+              Federated: arn:aws:iam::<DEV_AWS_ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com
+            Condition:
+              StringLike:
+                token.actions.githubusercontent.com:sub: !Sub repo:${FullRepoName}:*
+                token.actions.githubusercontent.com:aud: "sts.amazonaws.com"
+
+Outputs:
+  Role:
+    Value: !GetAtt Role.Arn

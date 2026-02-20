@@ -1,0 +1,99 @@
+name: Networking Prod
+
+on:
+  push:
+    branches: 
+      - main
+
+jobs:
+  build:
+    permissions:
+      id-token: write    # Job to connect to Identity Token to receive the token
+      contents: read     # Read access to the repository
+    runs-on:
+       - ubuntu-latest
+       
+    steps:
+    # Checkout Repository
+    - name : Check out Git Repository
+      uses: actions/checkout@v3  
+      
+    - name: Connecting GitHub Actions To AWS Using OIDC - Roles
+      uses: aws-actions/configure-aws-credentials@v2
+      with:
+        aws-region: eu-central-1
+        role-to-assume: arn:aws:iam::<PROD_AWS_ACCOUNT_ID>:role/GithubDeploymentRoleNetwork
+        role-session-name: github-actions-session
+ 
+   # Terraform Operations
+    - name : Terraform Setup
+      uses: hashicorp/setup-terraform@v2
+
+    - name: Terraform Init
+      id: init
+      run: terraform init -backend-config="bucket=prod-your-use-case-name-do-not-delete-tf-remote-state" -backend-config="key=your-use-case-name-your-customer/srlb-networking/prod" -backend-config="region=eu-central-1"
+
+    - name: Terraform Validate
+      id: validate
+      run: terraform validate -no-color
+    
+    - name: Terraform Plan
+      id: plan
+      if: ${{ github.event_name == 'push' }}
+      run: |
+        terraform plan -var-file=./prod.tfvars -refresh=false  -no-color -out out.plan
+      continue-on-error: false
+
+    - name: Terraform Plan Status
+      if: ${{ steps.plan.outcome == 'failure' }}
+      run: exit 1
+
+  apply:
+    name: 'Apply'
+    permissions:
+      id-token: write    # Job to connect to Identity Token to receive the token
+      contents: read     # Read access to the repository
+    runs-on: ubuntu-latest
+    needs: build
+    environment:
+      name: production
+    steps:
+      # Checkout Repository
+      - name: Check out Git Repository
+        uses: actions/checkout@v3
+
+      - name: Connecting GitHub Actions To AWS Using OIDC - Roles
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-region: eu-central-1
+          role-to-assume: arn:aws:iam::<PROD_AWS_ACCOUNT_ID>:role/GithubDeploymentRoleNetwork
+          role-session-name: github-actions-session
+      - name: Terraform Setup
+        uses: hashicorp/setup-terraform@v2
+
+      - name: Terraform Init
+        id: init
+        run: terraform init -backend-config="bucket=prod-your-use-case-name-do-not-delete-tf-remote-state" -backend-config="key=your-use-case-name-your-customer/srlb-networking/prod" -backend-config="region=eu-central-1"
+
+      - name: Terraform Validate
+        id: validate
+        run: terraform validate -no-color
+
+      - name: Terraform Plan
+        id: plan
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          terraform plan -var-file=./prod.tfvars -refresh=false  -no-color -out out.plan
+        continue-on-error: false
+
+
+      - name: Terraform Apply
+        id: apply
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          terraform apply -var-file=./prod.tfvars --auto-approve
+        continue-on-error: true
+
+    
+      
+

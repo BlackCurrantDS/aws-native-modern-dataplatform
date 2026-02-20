@@ -1,0 +1,12 @@
+aws_region                =         "eu-central-1"
+workload                  =         "your-use-case-name-your-customer"
+workload_unique_id        =         "test-networking" # better never change!
+env                       =         "dev"
+gitrepo                   =         "your-use-case--networking"
+github_deploy_code_arn    =         "arn:aws:iam::<DEV_AWS_ACCOUNT_ID>:role/GithubDeploymentRoleNetwork"
+owner                     =         "your-name-here"
+cost_tag                  =         "your-use-case-"
+vpc_cidr_block            =         "10.10.0.0/16"  # Dev VPC CIDR block
+subnet_count_public       =          3
+subnet_count_private       =         3
+nat_gateway_count         =         1  # Cost-optimized: single NAT gateway for dev

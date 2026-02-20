@@ -1,0 +1,12 @@
+aws_region                =         "eu-central-1"
+workload                  =         "your-use-case-name-your-customer"
+workload_unique_id        =         "test-networking" # better never change!
+env                       =         "prod"
+gitrepo                   =         "your-repo-name-here"
+github_deploy_code_arn    =         "arn:aws:iam::<PROD_AWS_ACCOUNT_ID>:role/GithubDeploymentRoleNetwork"
+owner                     =         "your-name-here"
+cost_tag                  =         "your-cost-tag-here"
+vpc_cidr_block            =         "10.20.0.0/16"  # Prod VPC CIDR block
+subnet_count_public       =          3
+subnet_count_private       =         3
+nat_gateway_count         =         3  # HA: multiple NAT gateways for prod (one per AZ)
